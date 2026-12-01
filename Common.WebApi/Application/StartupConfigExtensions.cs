@@ -2,7 +2,7 @@ using Common.WebApi.Application.Middlewares;
 using Common.WebApi.Infrastructure.Settings;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using System.Net;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
@@ -211,20 +211,10 @@ namespace Common.WebApi.Application
                     In = ParameterLocation.Header,
                     Scheme = "ApiKeyScheme"
                 });
-                var key = new OpenApiSecurityScheme
+                c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
                 {
-                    Reference = new OpenApiReference
-                    {
-                        Type = ReferenceType.SecurityScheme,
-                        Id = "X-Api-Key"
-                    },
-                    In = ParameterLocation.Header
-                };
-                var requirement = new OpenApiSecurityRequirement
-                {
-                    { key, new List<string>() }
-                };
-                c.AddSecurityRequirement(requirement);
+                    [new OpenApiSecuritySchemeReference("X-Api-Key", document)] = new List<string>()
+                });
                 // Config Token
                 c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                 {
@@ -236,19 +226,9 @@ namespace Common.WebApi.Application
                     Scheme = "Bearer"
                 });
 
-                c.AddSecurityRequirement(new OpenApiSecurityRequirement
+                c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
                 {
-                    {
-                        new OpenApiSecurityScheme
-                        {
-                            Reference = new OpenApiReference
-                            {
-                                Type=ReferenceType.SecurityScheme,
-                                Id="Bearer"
-                            }
-                        },
-                        Array.Empty<string>()
-                    }
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = new List<string>()
                 });
 
                 var filePath = Path.Combine(AppContext.BaseDirectory, $"{xmlAssemblyName}.xml");
