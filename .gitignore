@@ -364,3 +364,6 @@ FodyWeavers.xsd
 /Saal.Photo.Tests/Coverage
 .specstory/cli/
 .specstory/statistics.json
+
+# SBOM / SCA reports
+/artifacts/
