@@ -31,29 +31,28 @@ namespace Common.Core.Generic.DynamicQueryFilter.DynamicExpressions
         /// <inheritdoc/>
         protected override Expression<Func<T, bool>> SetPredicate()
         {
-            if (_ids == null) return x => true;
-
-            DynamicExpression<T, TQueryFilter> specification = null;
+            if (_ids == null || !_ids.Any())
+                return x => true;
 
             var parameter = Expression.Parameter(typeof(T), "entity");
             var propertyExpression = Expression.Property(parameter, _propertyName);
+            var propertyType = propertyExpression.Type;
 
-            if (_ids.Any())
-            {
-                _ids.ForEach(id =>
-                {
-                    var newSpecification = new DynamicExpression<T, TQueryFilter>(Expression.Lambda<Func<T, bool>>(Expression.Equal(propertyExpression, Expression.Constant(id)), parameter));
+            // Build a properly-typed List<TProperty> so Enumerable.Contains is strongly typed
+            var typedListType = typeof(List<>).MakeGenericType(propertyType);
+            var typedList = (System.Collections.IList)Activator.CreateInstance(typedListType)!;
+            foreach (var id in _ids)
+                typedList.Add(Convert.ChangeType(id, propertyType));
 
-                    specification = specification == null ?
-                        newSpecification :
-                        specification | newSpecification;
-                });
-            } else
-            {
-                specification = new TrueDynamicExpression<T, TQueryFilter>();
-            }
+            // Enumerable.Contains<TSource>(IEnumerable<TSource>, TSource) → translates to SQL IN (...)
+            var containsMethod = typeof(Enumerable)
+                .GetMethods()
+                .First(m => m.Name == "Contains" && m.GetParameters().Length == 2)
+                .MakeGenericMethod(propertyType);
 
-            return specification.Predicate();
+            var listConstant = Expression.Constant(typedList, typedListType);
+            var containsCall = Expression.Call(containsMethod, listConstant, propertyExpression);
+            return Expression.Lambda<Func<T, bool>>(containsCall, parameter);
         }
     }
 }

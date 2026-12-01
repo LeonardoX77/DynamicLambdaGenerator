@@ -8,12 +8,11 @@ using Common.Tests.Infrastructure;
 using Common.Core.Data.Context;
 using Common.Domain.Entities;
 using Common.Core.Generic.Repository;
-using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 using Common.WebApi.Application.Models.Client;
 using Common.Tests.Infrastructure.AutoMoq;
-using Microsoft.Extensions.Options;
 using Common.Business.Repositories;
 
+using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 namespace Common.Tests.Repositories
 {
     public class ClientRepositoryTests : IClassFixture<TestFixture>
@@ -45,7 +44,6 @@ namespace Common.Tests.Repositories
 
         [Theory, AutoMoq]
         public void Get_ByName_KO(
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<AppDbContext> ctxMock, string name)
         {
 
@@ -59,7 +57,7 @@ namespace Common.Tests.Repositories
             var sut = new ClientRepository(ctxMock.Object);
 
             IQueryable<Client> result = sut.Get(
-                new DynamicExpression<Client, ClientQueryFilter>(filter, config.Value));
+                new DynamicExpression<Client, ClientQueryFilter>(filter));
 
             result.Count().Should().Be(0);
         }
@@ -113,7 +111,6 @@ namespace Common.Tests.Repositories
 
         [Theory, AutoMoq]
         public void Get_ByDynamicFilter_Equal(
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<AppDbContext> ctxMock)
         {
             //setup a list of 10 Clients
@@ -124,7 +121,7 @@ namespace Common.Tests.Repositories
 
             var sut = new ClientRepository(ctxMock.Object);
 
-            IQueryable<Client> result = sut.Get(new DynamicExpression<Client, ClientQueryFilter>(filter, config.Value));
+            IQueryable<Client> result = sut.Get(new DynamicExpression<Client, ClientQueryFilter>(filter));
 
             result.Should().NotBeNull();
             result.Count().Should().Be(1);
@@ -196,6 +193,115 @@ namespace Common.Tests.Repositories
             var result = sut.Get(id);
 
             result.Should().BeNull();
+        }
+
+        // ── AddRangeAsync ────────────────────────────────────────────────────
+
+        [Theory, AutoMoq]
+        public async Task AddRangeAsync(
+            [Frozen] Mock<AppDbContext> ctxMock,
+            [Frozen] Mock<DbSet<Client>> dbSetMock)
+        {
+            var entities = new List<Client> { new Client { Id = 1 }, new Client { Id = 2 } };
+
+            dbSetMock
+                .Setup(set => set.AddRangeAsync(It.IsAny<IEnumerable<Client>>(), It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+
+            ctxMock.Setup(ctx => ctx.Set<Client>()).Returns(dbSetMock.Object);
+
+            var sut    = new ClientRepository(ctxMock.Object);
+            var result = await sut.AddRangeAsync(entities);
+
+            dbSetMock.Verify(x => x.AddRangeAsync(It.IsAny<IEnumerable<Client>>(), It.IsAny<CancellationToken>()), Times.Once());
+            result.Should().BeEquivalentTo(entities);
+        }
+
+        // ── Any / AnyAsync ───────────────────────────────────────────────────
+
+        [Theory, AutoMoq]
+        public void Any_ReturnsTrue_WhenEntityMatches([Frozen] Mock<AppDbContext> ctxMock)
+        {
+            var dbSetMock = new List<Client> { new Client { Id = 1 } }.AsQueryable().BuildMockDbSet();
+            ctxMock.Setup(ctx => ctx.Set<Client>()).Returns(dbSetMock.Object);
+
+            var sut = new ClientRepository(ctxMock.Object);
+
+            var result = sut.Any(c => c.Id == 1);
+
+            result.Should().BeTrue();
+        }
+
+        [Theory, AutoMoq]
+        public void Any_ReturnsFalse_WhenNoEntityMatches([Frozen] Mock<AppDbContext> ctxMock)
+        {
+            var dbSetMock = new List<Client>().AsQueryable().BuildMockDbSet();
+            ctxMock.Setup(ctx => ctx.Set<Client>()).Returns(dbSetMock.Object);
+
+            var sut = new ClientRepository(ctxMock.Object);
+
+            var result = sut.Any(c => c.Id == 99);
+
+            result.Should().BeFalse();
+        }
+
+        [Theory, AutoMoq]
+        public async Task AnyAsync_ReturnsTrue_WhenEntityMatches([Frozen] Mock<AppDbContext> ctxMock)
+        {
+            var dbSetMock = new List<Client> { new Client { Id = 5 } }.AsQueryable().BuildMockDbSet();
+            ctxMock.Setup(ctx => ctx.Set<Client>()).Returns(dbSetMock.Object);
+
+            var sut = new ClientRepository(ctxMock.Object);
+
+            var result = await sut.AnyAsync(c => c.Id == 5);
+
+            result.Should().BeTrue();
+        }
+
+        [Theory, AutoMoq]
+        public async Task AnyAsync_ReturnsFalse_WhenNoEntityMatches([Frozen] Mock<AppDbContext> ctxMock)
+        {
+            var dbSetMock = new List<Client>().AsQueryable().BuildMockDbSet();
+            ctxMock.Setup(ctx => ctx.Set<Client>()).Returns(dbSetMock.Object);
+
+            var sut = new ClientRepository(ctxMock.Object);
+
+            var result = await sut.AnyAsync(c => c.Id == 99);
+
+            result.Should().BeFalse();
+        }
+
+        // ── GetAsync(object id) overload ─────────────────────────────────────
+
+        [Theory, AutoMoq]
+        public async Task GetAsync_ObjectId_ReturnsEntity(
+            [Frozen] Mock<AppDbContext> ctxMock,
+            [Frozen] Mock<DbSet<Client>> dbSetMock,
+            Client entity)
+        {
+            ctxMock.Setup(ctx => ctx.Set<Client>()).Returns(dbSetMock.Object);
+            dbSetMock.Setup(set => set.FindAsync(It.IsAny<object[]>())).ReturnsAsync(entity);
+
+            var sut = new ClientRepository(ctxMock.Object);
+
+            var result = await sut.GetAsync((object)entity.Id);
+
+            result.Should().NotBeNull();
+            result.Should().BeOfType<Client>();
+        }
+
+        // ── DbSet getter ─────────────────────────────────────────────────────
+
+        [Theory, AutoMoq]
+        public void DbSet_ReturnsQueryable([Frozen] Mock<AppDbContext> ctxMock)
+        {
+            var dbSetMock = new List<Client> { new Client { Id = 1 } }.AsQueryable().BuildMockDbSet();
+            ctxMock.Setup(ctx => ctx.Set<Client>()).Returns(dbSetMock.Object);
+
+            var sut = new ClientRepository(ctxMock.Object);
+
+            sut.DbSet.Should().NotBeNull();
+            sut.DbSet.Should().BeAssignableTo<IQueryable<Client>>();
         }
 
     }

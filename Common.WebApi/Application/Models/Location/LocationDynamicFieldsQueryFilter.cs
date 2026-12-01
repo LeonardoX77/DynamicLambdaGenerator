@@ -42,7 +42,7 @@ namespace Common.WebApi.Application.Models.Location
         /// <summary>
         /// List filter for name.
         /// </summary>
-        public string? ListName { get; set; }
+        public List<string>? ListName { get; set; }
 
         /// <summary>
         /// Date created from (GreaterThanOrEqual).

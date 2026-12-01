@@ -131,22 +131,97 @@ You can just declare a Queryfilter class and declare some fields with predefined
     }
 ```
 
-#### Filter names Configuration
-You can decide which name prefixes to use (GreaterThan, LessThan, List, Contains) in `appsettings.json` `DynamicFiltersConfiguration` section:
+> **Note**: the prefixes can be customised in `appsettings.json` (see below). If you need a property with a completely different name, use the `[FilterOperator]` attribute instead (see below), which always takes precedence over the prefix convention.
+
+#### Prefix configuration
+
+The prefix names are read from the `DynamicFiltersConfiguration` section of `appsettings.json` at startup. The values below are the defaults:
 
 ```json
-  "DynamicFiltersConfiguration": {
-    "LessThanOrEqualFieldName": "lessThanOrEqual",
-    "GreaterThanOrEqualFieldName": "greaterThanOrEqual",
-    "GreaterThanFieldName": "greaterThan",
-    "LessThanFieldName": "lessThan",
-    "ContainsFieldName": "contains",
-    "ListFieldName": "list"
-  }
+"DynamicFiltersConfiguration": {
+  "ListFieldName":              "List",
+  "ContainsFieldName":          "Contains",
+  "GreaterThanOrEqualFieldName": "GreaterThanOrEqual",
+  "GreaterThanFieldName":       "GreaterThan",
+  "LessThanOrEqualFieldName":   "LessThanOrEqual",
+  "LessThanFieldName":          "LessThan"
+}
 ```
 
+You can override any prefix without touching the code. For example, to use `From` / `To` instead of `GreaterThanOrEqual` / `LessThanOrEqual`:
 
-## The Magic
+```json
+"DynamicFiltersConfiguration": {
+  "GreaterThanOrEqualFieldName": "From",
+  "LessThanOrEqualFieldName":   "To"
+}
+```
+
+```c#
+public class ClientDynamicFieldsQueryFilter : BaseRequest, IDynamicQueryFilter
+{
+    public DateTime? FromBirthDate { get; set; }   // maps to entity.BirthDate >= value
+    public DateTime? ToBirthDate   { get; set; }   // maps to entity.BirthDate <= value
+}
+```
+
+### `[FilterOperator]` attribute — free property names
+
+By default the engine uses the **prefix convention** described above: it inspects the property name to decide which kind of expression to build.  
+If you prefer freely named properties (e.g. you want `BornAfter` instead of `GreaterThanOrEqualBirthDate`), decorate the property with `[FilterOperator]`:
+
+```c#
+public class ClientSearchFilter : BaseRequest, IDynamicQueryFilter
+{
+    // No prefix needed — the operation is declared explicitly
+    [FilterOperator(FilterOperator.Contains)]
+    public string? NameFragment { get; set; }       // matches Name.Contains(value)
+
+    [FilterOperator(FilterOperator.GreaterThanOrEqual, EntityProperty = nameof(Client.BirthDate))]
+    public DateTime? BornAfter { get; set; }        // maps to entity.BirthDate >= value
+
+    [FilterOperator(FilterOperator.LessThanOrEqual, EntityProperty = nameof(Client.BirthDate))]
+    public DateTime? BornBefore { get; set; }       // maps to entity.BirthDate <= value
+
+    [FilterOperator(FilterOperator.List, EntityProperty = nameof(Client.Id))]
+    public List<int>? Ids { get; set; }             // translates to SQL IN (...)
+}
+```
+
+The `EntityProperty` parameter is required only when the filter property name differs from the entity property name.  
+When it is omitted the engine matches by name directly (`[FilterOperator(FilterOperator.Equals)] public string? Name` → `entity.Name == value`).
+
+---
+
+### Combining predicates with OR logic
+
+By default every non-null field in a query-filter is combined with **AND**. To switch a filter class to **OR** (at least one condition must match), override the `LogicOperator` property from `IDynamicQueryFilter`:
+
+```c#
+public class ClientOrFilter : BaseRequest, IDynamicQueryFilter
+{
+    // All non-null fields will be combined with OR
+    public FilterLogicOperator? LogicOperator => FilterLogicOperator.Or;
+
+    public string? Name  { get; set; }
+    public string? Email { get; set; }
+}
+```
+
+```c#
+// Returns clients whose Name == "Alice" OR Email == "alice@example.com"
+var filter = new ClientOrFilter { Name = "Alice", Email = "alice@example.com" };
+var results = await clientService.GetAllAsync(filter);
+```
+
+This is equivalent to:
+```c#
+dbContext.Clients.Where(c => c.Name == "Alice" || c.Email == "alice@example.com")
+```
+
+> **Note**: `LogicOperator` applies to **all** fields in the filter class. If you need mixed AND/OR logic across different groups of fields, split them into separate filter classes and compose the results in your service or repository layer.
+
+
 The main class that generates the magic is `DynamicExpression` in method `SetPredicate(TQueryFilter filter)`
 You can have a look at unit tests starting with `Get_ByDynamicFilter...` to se how it works :)
 

@@ -1,3 +1,4 @@
+using Common.Core.Generic.DynamicQueryFilter;
 using Common.WebApi.Application.Middlewares;
 using Common.WebApi.Infrastructure.Settings;
 using Microsoft.AspNetCore.Diagnostics;
@@ -21,7 +22,6 @@ using Common.Core.CustomExceptions;
 using FluentValidation;
 using Serilog;
 using Common.Business.Repositories;
-using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 using Common.Core.Generic.Controllers;
 using Common.Core.Generic.Controllers.Response;
 
@@ -43,21 +43,22 @@ namespace Common.WebApi.Application
             var environment = (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "").ToLower();
             var appSettingsFileEnvName = !string.IsNullOrWhiteSpace(environment) ? "appsettings." + environment + ".json" : null;
 
-            Console.WriteLine("#################################################################");
+            Log.Information("#################################################################");
             if (!string.IsNullOrWhiteSpace(environment))
-                Console.WriteLine("Detected Env Var ASPNETCORE_ENVIRONMENT = " + environment);
+                Log.Information("Detected Env Var ASPNETCORE_ENVIRONMENT = {Environment}", environment);
 
             else throw new InvalidOperationException($"{nameof(SetupConfiguration)} - No ASPNETCORE_ENVIRONMENT variable found. Exiting program ...");
-            Console.WriteLine("#################################################################");
+            Log.Information("#################################################################");
 
-            Console.WriteLine("DBConnectionString = " + Environment.GetEnvironmentVariable("DBConnectionString"));
-            Console.WriteLine("Configuration source for environment is:");
-            Console.WriteLine("  - appsettings.json " + (File.Exists("appsettings.json") ? "(present)" : "(not found)"));
+            var dbConnSet = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DBConnectionString"));
+            Log.Information("DBConnectionString env var: {Status}", dbConnSet ? "(set)" : "(not set)");
+            Log.Information("Configuration source for environment is:");
+            Log.Information("  - appsettings.json {Status}", File.Exists("appsettings.json") ? "(present)" : "(not found)");
 
             if (appSettingsFileEnvName != null)
-                Console.WriteLine("  - " + appSettingsFileEnvName + " " + (File.Exists(appSettingsFileEnvName) ? "(present)" : "(not found)"));
+                Log.Information("  - {FileName} {Status}", appSettingsFileEnvName, File.Exists(appSettingsFileEnvName) ? "(present)" : "(not found)");
 
-            Console.WriteLine("  - environment variables");
+            Log.Information("  - environment variables");
 
             builder.Configuration
                 .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
@@ -78,6 +79,13 @@ namespace Common.WebApi.Application
         public static IServiceCollection AddConfigurations(this IServiceCollection services, IConfiguration config)
         {
             services.Configure<SecurityHeaders>(config.GetSection(nameof(SecurityHeaders)));
+
+            // Bind and apply the dynamic filter prefix configuration.
+            // DynamicExpression<T,TQuery> is instantiated directly (not via DI), so we apply
+            // the configuration statically. [FilterOperation] attributes always take precedence.
+            var filterConfig = new DynamicFiltersConfiguration();
+            config.GetSection(nameof(DynamicFiltersConfiguration)).Bind(filterConfig);
+            DynamicFiltersConfiguration.Apply(filterConfig);
             services.Configure<DynamicFiltersConfiguration>(config.GetSection(nameof(DynamicFiltersConfiguration)));
 
             return services;
@@ -116,7 +124,7 @@ namespace Common.WebApi.Application
         /// <returns></returns>
         public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
         {
-            Console.WriteLine("DBConnectionString: " + configuration["DbConnectionString"]);
+            Log.Information("DbConnectionString: {Status}", !string.IsNullOrWhiteSpace(configuration["DbConnectionString"]) ? "(set)" : "(not set)");
 
             services.AddDbContext<AppDbContext>(o => o.UseSqlServer(configuration["DbConnectionString"]));
 
@@ -442,11 +450,11 @@ namespace Common.WebApi.Application
 
         public static IHostBuilder ConfigureSerilog(this IHostBuilder host, IConfiguration config)
         {
-            Console.WriteLine($"{nameof(ConfigureSerilog)} - Configuring Serilog ...");
-
             Log.Logger = new LoggerConfiguration()
                 .CreateBootstrapLogger()
                 .ForContext<Program>();
+
+            Log.Information("{MethodName} - Configuring Serilog ...", nameof(ConfigureSerilog));
 
             host
             .ConfigureLogging(logging => logging.ClearProviders())

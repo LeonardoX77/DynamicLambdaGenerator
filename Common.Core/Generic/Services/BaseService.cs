@@ -1,7 +1,6 @@
 ﻿using AutoMapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Common.Core.CustomExceptions;
 using Common.Core.Data.Identity.Enums;
 using Common.Core.Data.Interfaces;
@@ -24,7 +23,6 @@ namespace Common.Core.Generic.Services
         protected readonly IRepository<TEntity> _baseRepo;
         protected readonly IMapper _mapper;
         protected readonly IValidationService _validationService;
-        private readonly DynamicFiltersConfiguration _dynamicFiltersConfiguration;
 
         /// <summary>
         /// Constructor for BaseService.
@@ -32,17 +30,14 @@ namespace Common.Core.Generic.Services
         /// <param name="baseRepo">Repository for entity operations.</param>
         /// <param name="validationService">Service for validating DTOs.</param>
         /// <param name="mapper">Mapper for transforming entities and DTOs.</param>
-        /// <param name="config">Configuration for dynamic filters.</param>
         public BaseService(
             IRepository<TEntity> baseRepo,
             IValidationService validationService,
-            IMapper mapper,
-            IOptions<DynamicFiltersConfiguration> config)
+            IMapper mapper)
         {
             _baseRepo = baseRepo;
             _mapper = mapper;
             _validationService = validationService;
-            _dynamicFiltersConfiguration = config.Value;
         }
 
         /// <summary>
@@ -140,7 +135,7 @@ namespace Common.Core.Generic.Services
             where TQueryFilter : class, IDynamicQueryFilter, new()
         {
             IQueryable<TEntity> query = _baseRepo.Get(
-                new DynamicExpression<TEntity, TQueryFilter>(filter, _dynamicFiltersConfiguration));
+                new DynamicExpression<TEntity, TQueryFilter>(filter));
 
             return query;
         }

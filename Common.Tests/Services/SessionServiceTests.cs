@@ -2,11 +2,9 @@ using AutoFixture.Xunit2;
 using FluentAssertions;
 using Moq;
 using MockQueryable.Moq;
-using Microsoft.Extensions.Options;
 using Common.Tests.Infrastructure;
 using Common.Core.Data.Interfaces;
 using Common.Domain.Entities;
-using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 using Common.Business.Services;
 using Common.WebApi.Application.Models.Session;
 using Common.Core.Generic.QueryLanguage.Interfaces;
@@ -29,13 +27,12 @@ namespace Common.Tests.Services
         public async Task Get_ById_Ok(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session expectedEntity)
         {
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => expectedEntity);
             var mapper = _fixture.CreateMapper();
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             Session result = await sut.GetByPKAsync(expectedEntity.Id);
 
@@ -48,13 +45,12 @@ namespace Common.Tests.Services
         public async Task GetDto_ById_Ok(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session expectedEntity)
         {
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => expectedEntity);
             var mapper = _fixture.CreateMapper();
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             SessionRequestDto dto = await sut.GetByPKAsync<SessionRequestDto>(expectedEntity.Id);
 
@@ -79,7 +75,6 @@ namespace Common.Tests.Services
         public async Task Get_ByDynamicFilter_Equal(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session entity)
         {
             var mapper = _fixture.CreateMapper();
@@ -88,7 +83,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Session>>())).Returns(TestFixture.MockDynamicFilter(query));
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             IPaginatedResult<SessionRequestDto> result = await sut.Get<SessionRequestDto, SessionQueryFilter>(filter);
 
@@ -103,7 +98,6 @@ namespace Common.Tests.Services
         public async Task Get_ByDynamicFilter_Contains(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session entity)
         {
 
@@ -116,7 +110,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Session>>())).Returns(TestFixture.MockDynamicFilter(query));
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             IPaginatedResult<SessionRequestDto> result = await sut.Get<SessionRequestDto, SessionQueryFilter>(filter);
 
@@ -131,7 +125,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_NoPaginationData_ReturnsAll(
             [Frozen] Mock<IRepository<Session>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
 
@@ -143,7 +136,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Session>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             var filter = new SessionQueryFilter
             {
@@ -165,7 +158,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_Ok(
             [Frozen] Mock<IRepository<Session>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             IEnumerable<Session> entities = _fixture.GetMockEntities<Session>(60);
@@ -176,7 +168,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Session>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             var filter = new SessionQueryFilter
             {
@@ -199,7 +191,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_MaxMin(
             [Frozen] Mock<IRepository<Session>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             var mapper = _fixture.CreateMapper();
@@ -207,7 +198,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Session>>())).Returns(TestFixture.MockDynamicFilter(entities.AsQueryable()));
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             SessionDynamicFieldsQueryFilter filter = new SessionQueryFilter
             {
@@ -232,7 +223,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_List(
             [Frozen] Mock<IRepository<Session>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             var mapper = _fixture.CreateMapper();
@@ -240,7 +230,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Session>>())).Returns(TestFixture.MockDynamicFilter(entities.AsQueryable()));
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             SessionDynamicFieldsQueryFilter filter = new SessionQueryFilter
             {
@@ -264,7 +254,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_SortBySessionNotes_Ok(
             [Frozen] Mock<IRepository<Session>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             List<Session> entities = _fixture.GetMockEntities<Session>(60).ToList();
@@ -280,7 +269,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Session>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             var filter = new SessionQueryFilter
             {
@@ -305,7 +294,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_SortBySessionIdDesc_Ok(
             [Frozen] Mock<IRepository<Session>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             IEnumerable<Session> entities = _fixture.GetMockEntities<Session>(60);
@@ -315,7 +303,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Session>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             var filter = new SessionQueryFilter
             {
@@ -341,7 +329,6 @@ namespace Common.Tests.Services
         public async Task Create_Ok(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session entity,
             SessionRequestDto dto)
         {
@@ -350,7 +337,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.AddAsync(It.IsAny<Session>())).ReturnsAsync(() => entity);
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             Session result = await sut.AddAsync(dto);
 
@@ -364,7 +351,6 @@ namespace Common.Tests.Services
         public async Task Delete_Ok(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session entity)
         {
 
@@ -374,7 +360,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             await sut.DeleteAsync(entity.Id);
 
@@ -386,7 +372,6 @@ namespace Common.Tests.Services
         public async Task Delete_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session entity)
         {
 
@@ -396,7 +381,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.DELETE));
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.DeleteAsync(entity.Id);
 
@@ -412,7 +397,6 @@ namespace Common.Tests.Services
         public async Task Delete_NotFoundException_Ko(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session entity)
         {
 
@@ -420,7 +404,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => null);
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.DeleteAsync(entity.Id);
 
@@ -436,7 +420,6 @@ namespace Common.Tests.Services
         public async Task Update_Ok(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session entity,
             SessionRequestDto dto)
         {
@@ -446,7 +429,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => entity);
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             await sut.UpdateAsync(dto);
 
@@ -458,7 +441,6 @@ namespace Common.Tests.Services
         public async Task Update_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session entity,
             SessionRequestDto dto)
         {
@@ -469,7 +451,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.UPDATE));
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.UpdateAsync(dto);
 
@@ -486,7 +468,6 @@ namespace Common.Tests.Services
         public async Task Modify_Ok(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session entity,
             SessionRequestDto dto)
         {
@@ -497,7 +478,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             await sut.UpdateAsync(dto);
 
@@ -509,7 +490,6 @@ namespace Common.Tests.Services
         public async Task Modify_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Session>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Session entity)
         {
 
@@ -519,7 +499,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.UPDATE));
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.UpdateAsync(entity);
 
@@ -535,7 +515,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_NoPaginationAsync(
             [Frozen] Mock<IRepository<Session>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
 
@@ -546,7 +525,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Session>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new SessionService(repo.Object, validationService.Object, mapper, config);
+            var sut = new SessionService(repo.Object, validationService.Object, mapper);
 
             var filter = new SessionQueryFilter
             {
