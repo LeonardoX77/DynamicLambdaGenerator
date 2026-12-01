@@ -1,9 +1,7 @@
 using Common.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Common.Core.Data.Context;
 using Microsoft.Extensions.Logging;
-using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 
 
 namespace Common.Core.Data.Context
@@ -21,11 +19,8 @@ namespace Common.Core.Data.Context
         /// <summary>
         /// Constructor.
         /// </summary>
-        /// <param name="options">Opciones del DbContext.</param>
-        public AppDbContext(
-            DbContextOptions dbContextOptions, 
-            IOptions<DynamicFiltersConfiguration> options) : base(dbContextOptions, options) 
-        { 
+        public AppDbContext(DbContextOptions dbContextOptions) : base(dbContextOptions)
+        {
         }
 
         public DbSet<Client> Clients { get; set; }

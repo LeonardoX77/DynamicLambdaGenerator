@@ -1,10 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.DependencyInjection;
 using Common.Core.Data.Interfaces;
-using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 
 namespace Common.Core.Data.Context
 {
@@ -26,11 +24,7 @@ namespace Common.Core.Data.Context
 
             optionsBuilder.UseSqlServer(configuration["DbConnectionString"]);
 
-            var dynamicFiltersConfig = new DynamicFiltersConfiguration();
-            configuration.GetSection("DynamicFiltersConfiguration").Bind(dynamicFiltersConfig);
-            var filterOptions = Options.Create(dynamicFiltersConfig);
-
-            var context = new AppDbContext(optionsBuilder.Options, filterOptions);
+            var context = new AppDbContext(optionsBuilder.Options);
 
             return context;
         }

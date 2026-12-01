@@ -2,11 +2,9 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.Extensions.Options;
 using Common.Core.Data.Identity;
 using Common.Core.Data.Interfaces;
 using System.Reflection;
-using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 
 namespace Common.Core.Data.Context
 {
@@ -15,8 +13,6 @@ namespace Common.Core.Data.Context
     /// </summary>
     public class BaseAppDbContext : IdentityDbContext<ApplicationUserBase, ApplicationRole, string>, IUnitOfWork
     {
-        private readonly DynamicFiltersConfiguration _options;
-
         /// <summary>
         /// Constructor.
         /// </summary>
@@ -25,11 +21,7 @@ namespace Common.Core.Data.Context
         /// <summary>
         /// Constructor.
         /// </summary>
-        /// <param name="dbContextOptions"></param>
-        public BaseAppDbContext(DbContextOptions dbContextOptions, IOptions<DynamicFiltersConfiguration> options) : base(dbContextOptions)
-        {
-            _options = options.Value;
-        }
+        public BaseAppDbContext(DbContextOptions dbContextOptions) : base(dbContextOptions) { }
 
         public virtual DbSet<T> GetDbSet<T>() where T : class
         {
@@ -53,7 +45,13 @@ namespace Common.Core.Data.Context
         /// <param name="modelBuilder"></param>
         private void ApplyEntityConfigurations(ModelBuilder modelBuilder)
         {
-            var configurations = Assembly.Load(_options.AssemblyModelName).GetTypes()
+            var domainAssembly = AppDomain.CurrentDomain.GetAssemblies()
+                .FirstOrDefault(a => a.GetCustomAttribute<DynamicFiltersDomainAssemblyAttribute>() != null)
+                ?? throw new InvalidOperationException(
+                    "No assembly marked with [assembly: DynamicFiltersDomainAssembly] was found. " +
+                    "Add that attribute to the assembly that contains your EF entity configurations.");
+
+            var configurations = domainAssembly.GetTypes()
                 .Where(t => t.GetInterfaces().Any(i =>
                     i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEntityTypeConfiguration<>)))
                 .ToList();
