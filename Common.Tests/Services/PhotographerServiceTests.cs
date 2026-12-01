@@ -2,11 +2,9 @@ using AutoFixture.Xunit2;
 using FluentAssertions;
 using Moq;
 using MockQueryable.Moq;
-using Microsoft.Extensions.Options;
 using Common.Tests.Infrastructure;
 using Common.Core.Data.Interfaces;
 using Common.Domain.Entities;
-using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 using Common.Business.Services;
 using Common.WebApi.Application.Models.Photographer;
 using Common.Core.Generic.QueryLanguage.Interfaces;
@@ -29,13 +27,12 @@ namespace Common.Tests.Services
         public async Task Get_ById_Ok(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer expectedEntity)
         {
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => expectedEntity);
             var mapper = _fixture.CreateMapper();
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             Photographer result = await sut.GetByPKAsync(expectedEntity.Id);
 
@@ -48,13 +45,12 @@ namespace Common.Tests.Services
         public async Task GetDto_ById_Ok(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer expectedEntity)
         {
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => expectedEntity);
             var mapper = _fixture.CreateMapper();
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             PhotographerDto dto = await sut.GetByPKAsync<PhotographerDto>(expectedEntity.Id);
 
@@ -79,7 +75,6 @@ namespace Common.Tests.Services
         public async Task Get_ByDynamicFilter_Equal(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer entity)
         {
             var mapper = _fixture.CreateMapper();
@@ -88,7 +83,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Photographer>>())).Returns(TestFixture.MockDynamicFilter(query));
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             IPaginatedResult<PhotographerDto> result = await sut.Get<PhotographerDto, PhotographerQueryFilter>(filter);
 
@@ -103,7 +98,6 @@ namespace Common.Tests.Services
         public async Task Get_ByDynamicFilter_Contains(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer entity)
         {
 
@@ -115,7 +109,7 @@ namespace Common.Tests.Services
             var query = new List<Photographer>() { entity }.AsQueryable();
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Photographer>>())).Returns(TestFixture.MockDynamicFilter(query));
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             IPaginatedResult<PhotographerDto> result = await sut.Get<PhotographerDto, PhotographerQueryFilter>(filter);
 
@@ -130,7 +124,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_NoPaginationData_ReturnsAll(
             [Frozen] Mock<IRepository<Photographer>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
 
@@ -142,7 +135,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Photographer>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             var filter = new PhotographerQueryFilter
             {
@@ -164,7 +157,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_Ok(
             [Frozen] Mock<IRepository<Photographer>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             IEnumerable<Photographer> entities = _fixture.GetMockEntities<Photographer>(60);
@@ -175,7 +167,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Photographer>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             var filter = new PhotographerQueryFilter
             {
@@ -198,14 +190,13 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_MaxMin(
             [Frozen] Mock<IRepository<Photographer>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             var mapper = _fixture.CreateMapper();
             IEnumerable<Photographer> entities = _fixture.GetMockEntities<Photographer>(60);
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Photographer>>())).Returns(TestFixture.MockDynamicFilter(entities.AsQueryable()));
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             PhotographerDynamicFieldsQueryFilter filter = new PhotographerQueryFilter
             {
@@ -230,14 +221,13 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_List(
             [Frozen] Mock<IRepository<Photographer>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             var mapper = _fixture.CreateMapper();
             IEnumerable<Photographer> entities = _fixture.GetMockEntities<Photographer>(60);
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Photographer>>())).Returns(TestFixture.MockDynamicFilter(entities.AsQueryable()));
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             PhotographerDynamicFieldsQueryFilter filter = new PhotographerQueryFilter
             {
@@ -261,7 +251,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_SortByPhotographerName_Ok(
             [Frozen] Mock<IRepository<Photographer>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             List<Photographer> entities = _fixture.GetMockEntities<Photographer>(60).ToList();
@@ -277,7 +266,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Photographer>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             var filter = new PhotographerQueryFilter
             {
@@ -302,7 +291,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_SortByPhotographerNameDesc_Ok(
             [Frozen] Mock<IRepository<Photographer>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             IEnumerable<Photographer> entities = _fixture.GetMockEntities<Photographer>(60);
@@ -313,7 +301,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Photographer>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             var filter = new PhotographerQueryFilter
             {
@@ -339,7 +327,6 @@ namespace Common.Tests.Services
         public async Task Create_Ok(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer entity,
             PhotographerDto dto)
         {
@@ -348,7 +335,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.AddAsync(It.IsAny<Photographer>())).ReturnsAsync(() => entity);
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             Photographer result = await sut.AddAsync(dto);
 
@@ -362,7 +349,6 @@ namespace Common.Tests.Services
         public async Task Delete_Ok(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer entity)
         {
 
@@ -372,7 +358,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             await sut.DeleteAsync(entity.Id);
 
@@ -384,7 +370,6 @@ namespace Common.Tests.Services
         public async Task Delete_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer entity)
         {
 
@@ -394,7 +379,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.DELETE));
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.DeleteAsync(entity.Id);
 
@@ -410,7 +395,6 @@ namespace Common.Tests.Services
         public async Task Delete_NotFoundException_Ko(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer entity)
         {
 
@@ -418,7 +402,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => null);
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.DeleteAsync(entity.Id);
 
@@ -434,7 +418,6 @@ namespace Common.Tests.Services
         public async Task Update_Ok(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer entity,
             PhotographerDto dto)
         {
@@ -444,7 +427,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => entity);
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             await sut.UpdateAsync(dto);
 
@@ -456,7 +439,6 @@ namespace Common.Tests.Services
         public async Task Update_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer entity,
             PhotographerDto dto)
         {
@@ -467,7 +449,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.UPDATE));
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.UpdateAsync(dto);
 
@@ -484,7 +466,6 @@ namespace Common.Tests.Services
         public async Task Modify_Ok(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer entity,
             PhotographerDto dto)
         {
@@ -495,7 +476,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             await sut.UpdateAsync(dto);
 
@@ -507,7 +488,6 @@ namespace Common.Tests.Services
         public async Task Modify_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Photographer>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Photographer entity)
         {
 
@@ -517,7 +497,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.UPDATE));
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.UpdateAsync(entity);
 
@@ -533,7 +513,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_NoPaginationAsync(
             [Frozen] Mock<IRepository<Photographer>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
 
@@ -544,7 +523,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Photographer>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new PhotographerService(repo.Object, validationService.Object, mapper, config);
+            var sut = new PhotographerService(repo.Object, validationService.Object, mapper);
 
             var filter = new PhotographerQueryFilter
             {

@@ -2,11 +2,9 @@ using AutoFixture.Xunit2;
 using FluentAssertions;
 using Moq;
 using MockQueryable.Moq;
-using Microsoft.Extensions.Options;
 using Common.Tests.Infrastructure;
 using Common.Core.Data.Interfaces;
 using Common.Domain.Entities;
-using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 using Common.Business.Services;
 using Common.WebApi.Application.Models.Client;
 using Common.Core.Generic.QueryLanguage.Interfaces;
@@ -29,13 +27,12 @@ namespace Common.Tests.Services
         public async Task Get_ById_Ok(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client expectedEntity)
         {
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => expectedEntity);
             var mapper = _fixture.CreateMapper();
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             Client result = await sut.GetByPKAsync(expectedEntity.Id);
 
@@ -48,13 +45,12 @@ namespace Common.Tests.Services
         public async Task GetDto_ById_Ok(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client expectedEntity)
         {
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => expectedEntity);
             var mapper = _fixture.CreateMapper();
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             ClientRequestDto dto = await sut.GetByPKAsync<ClientRequestDto>(expectedEntity.Id);
 
@@ -79,7 +75,6 @@ namespace Common.Tests.Services
         public async Task Get_ByDynamicFilter_Equal(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client entity)
         {
 
@@ -89,7 +84,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Client>>())).Returns(TestFixture.MockDynamicFilter(query));
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             IPaginatedResult<ClientRequestDto> result = await sut.Get<ClientRequestDto, ClientQueryFilter>(filter);
 
@@ -104,7 +99,6 @@ namespace Common.Tests.Services
         public async Task Get_ByDynamicFilter_Contains(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client entity)
         {
 
@@ -116,7 +110,7 @@ namespace Common.Tests.Services
             ClientQueryFilter filter = new ClientQueryFilter() { ContainsName = searchValue };
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Client>>())).Returns(TestFixture.MockDynamicFilter(query));
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             IPaginatedResult<ClientRequestDto> result = await sut.Get<ClientRequestDto, ClientQueryFilter>(filter);
 
@@ -131,7 +125,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_NoPaginationData_ReturnsAll(
             [Frozen] Mock<IRepository<Client>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
 
@@ -143,7 +136,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Client>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             var filter = new ClientQueryFilter
             {
@@ -165,7 +158,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_Ok(
             [Frozen] Mock<IRepository<Client>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             IEnumerable<Client> entities = _fixture.GetMockEntities<Client>(60);
@@ -176,7 +168,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Client>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             var filter = new ClientQueryFilter
             {
@@ -199,14 +191,13 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_GreaterThanOrEqualAndLessThanOrEqualNumber(
             [Frozen] Mock<IRepository<Client>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             var mapper = _fixture.CreateMapper();
             IEnumerable<Client> entities = _fixture.GetMockEntities<Client>(60);
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Client>>())).Returns(TestFixture.MockDynamicFilter(entities.AsQueryable()));
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             ClientDynamicFieldsQueryFilter filter = new ClientQueryFilter
             {
@@ -229,7 +220,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_GreaterThanOrEqualAndLessThanOrEqualDateTime(
             [Frozen] Mock<IRepository<Client>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             IEnumerable<Client> entities = _fixture.GetMockEntities<Client>(60);
@@ -241,7 +231,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Client>>())).Returns(TestFixture.MockDynamicFilter(entities.AsQueryable()));
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             ClientDynamicFieldsQueryFilter filter = new ClientQueryFilter
             {
@@ -263,14 +253,13 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_GreaterThanLessThan(
             [Frozen] Mock<IRepository<Client>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             var mapper = _fixture.CreateMapper();
             IEnumerable<Client> entities = _fixture.GetMockEntities<Client>(60);
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Client>>())).Returns(TestFixture.MockDynamicFilter(entities.AsQueryable()));
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             ClientDynamicFieldsQueryFilter filter = new ClientQueryFilter
             {
@@ -295,14 +284,13 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_List(
             [Frozen] Mock<IRepository<Client>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             var mapper = _fixture.CreateMapper();
             IEnumerable<Client> entities = _fixture.GetMockEntities<Client>(60);
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Client>>())).Returns(TestFixture.MockDynamicFilter(entities.AsQueryable()));
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             ClientDynamicFieldsQueryFilter filter = new ClientQueryFilter
             {
@@ -326,7 +314,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_SortByClientName_Ok(
             [Frozen] Mock<IRepository<Client>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             List<Client> entities = _fixture.GetMockEntities<Client>(60).ToList();
@@ -342,7 +329,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Client>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             var filter = new ClientQueryFilter
             {
@@ -367,7 +354,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_SortByClientNameDesc_Ok(
             [Frozen] Mock<IRepository<Client>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             IEnumerable<Client> entities = _fixture.GetMockEntities<Client>(60);
@@ -378,7 +364,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Client>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             var filter = new ClientQueryFilter
             {
@@ -404,7 +390,6 @@ namespace Common.Tests.Services
         public async Task Create_Ok(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client entity,
             ClientRequestDto dto)
         {
@@ -413,7 +398,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.AddAsync(It.IsAny<Client>())).ReturnsAsync(() => entity);
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             Client result = await sut.AddAsync(dto);
 
@@ -427,7 +412,6 @@ namespace Common.Tests.Services
         public async Task Delete_Ok(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client entity)
         {
 
@@ -437,7 +421,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             await sut.DeleteAsync(entity.Id);
 
@@ -449,7 +433,6 @@ namespace Common.Tests.Services
         public async Task Delete_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client entity)
         {
 
@@ -459,7 +442,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.DELETE));
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.DeleteAsync(entity.Id);
 
@@ -475,7 +458,6 @@ namespace Common.Tests.Services
         public async Task Delete_NotFoundException_Ko(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client entity)
         {
 
@@ -483,7 +465,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => null);
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.DeleteAsync(entity.Id);
 
@@ -499,7 +481,6 @@ namespace Common.Tests.Services
         public async Task Update_Ok(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client entity,
             ClientRequestDto dto)
         {
@@ -509,7 +490,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => entity);
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             await sut.UpdateAsync(dto);
 
@@ -521,7 +502,6 @@ namespace Common.Tests.Services
         public async Task Update_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client entity,
             ClientRequestDto dto)
         {
@@ -532,7 +512,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.UPDATE));
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.UpdateAsync(dto);
 
@@ -549,7 +529,6 @@ namespace Common.Tests.Services
         public async Task Modify_Ok(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client entity,
             ClientRequestDto dto)
         {
@@ -560,7 +539,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             await sut.UpdateAsync(dto);
 
@@ -572,7 +551,6 @@ namespace Common.Tests.Services
         public async Task Modify_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Client>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Client entity)
         {
 
@@ -582,7 +560,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.UPDATE));
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.UpdateAsync(entity);
 
@@ -598,7 +576,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_NoPaginationAsync(
             [Frozen] Mock<IRepository<Client>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
 
@@ -609,7 +586,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Client>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new ClientService(repo.Object, validationService.Object, mapper, config);
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
 
             var filter = new ClientQueryFilter
             {
@@ -623,6 +600,124 @@ namespace Common.Tests.Services
             result.Should().BeOfType<PaginatedResult<ClientRequestDto>>();
             result.Items.Count().Should().Be(entities.Count());
             result.TotalCount.Should().Be(entities.Count());
+        }
+
+        // ── AddRangeAsync ────────────────────────────────────────────────────
+
+        [Theory, AutoMoq]
+        public async Task AddRangeAsync_ReturnsCreatedEntities(
+            [Frozen] Mock<IRepository<Client>> repo,
+            [Frozen] Mock<IValidationService> validationService)
+        {
+            var mapper   = _fixture.CreateMapper();
+            var entities = _fixture.GetMockEntities<Client>(3).ToList();
+
+            repo.Setup(r => r.AddRangeAsync(It.IsAny<IEnumerable<Client>>())).ReturnsAsync(entities);
+            repo.Setup(r => r.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
+
+            var result = (await sut.AddRangeAsync(entities)).ToList();
+
+            result.Should().HaveCount(3);
+            repo.Verify(r => r.AddRangeAsync(It.IsAny<IEnumerable<Client>>()), Times.Once());
+            repo.Verify(r => r.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once());
+        }
+
+        [Theory, AutoMoq]
+        public async Task AddRangeAsync_SaveChangesThrows_ThrowsCrudOperationException(
+            [Frozen] Mock<IRepository<Client>> repo,
+            [Frozen] Mock<IValidationService> validationService)
+        {
+            var mapper   = _fixture.CreateMapper();
+            var entities = _fixture.GetMockEntities<Client>(3).ToList();
+
+            repo.Setup(r => r.AddRangeAsync(It.IsAny<IEnumerable<Client>>())).ReturnsAsync(entities);
+            repo.Setup(r => r.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("DB error"));
+
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
+
+            await sut.Invoking(s => s.AddRangeAsync(entities))
+                .Should().ThrowAsync<CrudOperationException>();
+        }
+
+        // ── GetAllAsync ──────────────────────────────────────────────────────
+
+        [Theory, AutoMoq]
+        public async Task GetAllAsync_ReturnsAllEntities(
+            [Frozen] Mock<IRepository<Client>> repo,
+            [Frozen] Mock<IValidationService> validationService)
+        {
+            var mapper   = _fixture.CreateMapper();
+            var entities = _fixture.GetMockEntities<Client>(5);
+
+            repo.Setup(r => r.GetAll(null)).Returns(entities.AsQueryable().BuildMock());
+
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
+
+            var result = (await sut.GetAllAsync()).ToList();
+
+            result.Should().HaveCount(5);
+        }
+
+        [Theory, AutoMoq]
+        public async Task GetAllAsync_Dto_ReturnsAllMappedDtos(
+            [Frozen] Mock<IRepository<Client>> repo,
+            [Frozen] Mock<IValidationService> validationService)
+        {
+            var mapper   = _fixture.CreateMapper();
+            var entities = _fixture.GetMockEntities<Client>(5);
+
+            repo.Setup(r => r.GetAll(null)).Returns(entities.AsQueryable().BuildMock());
+
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
+
+            var result = (await sut.GetAllAsync<ClientRequestDto>()).ToList();
+
+            result.Should().HaveCount(5);
+            result.Should().AllBeOfType<ClientRequestDto>();
+        }
+
+        // ── UpdateAsync<TDto> – entity not found ─────────────────────────────
+
+        [Theory, AutoMoq]
+        public async Task UpdateAsync_Dto_EntityNotFound_ThrowsNoDbRecordException(
+            [Frozen] Mock<IRepository<Client>> repo,
+            [Frozen] Mock<IValidationService> validationService,
+            ClientRequestDto dto)
+        {
+            var mapper = _fixture.CreateMapper();
+
+            repo.Setup(r => r.GetAsync(It.IsAny<object>())).ReturnsAsync(() => null);
+
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
+
+            await sut.Invoking(s => s.UpdateAsync(dto))
+                .Should().ThrowAsync<NoDbRecordException>();
+
+            repo.Verify(r => r.Update(It.IsAny<Client>()), Times.Never());
+        }
+
+        // ── SaveChangesAsync – DB exception wrapping ─────────────────────────
+
+        [Theory, AutoMoq]
+        public async Task Create_SaveChangesThrows_WrapsCrudOperationException(
+            [Frozen] Mock<IRepository<Client>> repo,
+            [Frozen] Mock<IValidationService> validationService,
+            Client entity)
+        {
+            var mapper = _fixture.CreateMapper();
+
+            repo.Setup(r => r.AddAsync(It.IsAny<Client>())).ReturnsAsync(entity);
+            repo.Setup(r => r.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("DB connection lost"));
+
+            var sut = new ClientService(repo.Object, validationService.Object, mapper);
+
+            await sut.Invoking(s => s.AddAsync(entity))
+                .Should().ThrowAsync<CrudOperationException>()
+                .WithMessage($"*{CrudOperationException.ERROR_CREATE}*");
         }
 
     }

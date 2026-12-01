@@ -8,13 +8,12 @@ using Common.Tests.Infrastructure;
 using Common.Core.Data.Context;
 using Common.Domain.Entities;
 using Common.Core.Generic.Repository;
-using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 using Common.WebApi.Application.Models.Session;
 using Common.Tests.Infrastructure.AutoMoq;
-using Microsoft.Extensions.Options;
 using Common.Business.Repositories;
 using Common.WebApi.Application.Models.Photographer;
 
+using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 namespace Common.Tests.Repositories
 {
     public class SessionRepositoryTests : IClassFixture<TestFixture>
@@ -46,7 +45,6 @@ namespace Common.Tests.Repositories
 
         [Theory, AutoMoq]
         public void Get_ByPhotographerId_KO(
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<AppDbContext> ctxMock, int photographerId)
         {
 
@@ -60,7 +58,7 @@ namespace Common.Tests.Repositories
             var sut = new SessionRepository(ctxMock.Object);
 
             IQueryable<Session> result = sut.Get(
-                new DynamicExpression<Session, SessionQueryFilter>(filter, config.Value));
+                new DynamicExpression<Session, SessionQueryFilter>(filter));
 
             result.Count().Should().Be(0);
         }
@@ -114,7 +112,6 @@ namespace Common.Tests.Repositories
 
         [Theory, AutoMoq]
         public void Get_ByDynamicFilter_Equal(
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<AppDbContext> ctxMock)
         {
             Mock<DbSet<Session>> setMock = _fixture.GetMockEntities<Session>(10)
@@ -125,7 +122,7 @@ namespace Common.Tests.Repositories
 
             var sut = new SessionRepository(ctxMock.Object);
 
-            IQueryable<Session> result = sut.Get(new DynamicExpression<Session, SessionQueryFilter>(filter, config.Value));
+            IQueryable<Session> result = sut.Get(new DynamicExpression<Session, SessionQueryFilter>(filter));
 
             result.Should().NotBeNull();
             result.Count().Should().Be(1);

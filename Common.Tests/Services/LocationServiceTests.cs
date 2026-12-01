@@ -2,11 +2,9 @@ using AutoFixture.Xunit2;
 using FluentAssertions;
 using Moq;
 using MockQueryable.Moq;
-using Microsoft.Extensions.Options;
 using Common.Tests.Infrastructure;
 using Common.Core.Data.Interfaces;
 using Common.Domain.Entities;
-using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 using Common.Business.Services;
 using Common.WebApi.Application.Models.Location;
 using Common.Core.Generic.QueryLanguage.Interfaces;
@@ -30,13 +28,12 @@ namespace Common.Tests.Services
         public async Task Get_ById_Ok(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location expectedEntity)
         {
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => expectedEntity);
             var mapper = _fixture.CreateMapper();
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             Location result = await sut.GetByPKAsync(expectedEntity.Id);
 
@@ -49,13 +46,12 @@ namespace Common.Tests.Services
         public async Task GetDto_ById_Ok(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location expectedEntity)
         {
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => expectedEntity);
             var mapper = _fixture.CreateMapper();
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             LocationDto dto = await sut.GetByPKAsync<LocationDto>(expectedEntity.Id);
 
@@ -80,7 +76,6 @@ namespace Common.Tests.Services
         public async Task Get_ByDynamicFilter_Equal(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location entity)
         {
             var mapper = _fixture.CreateMapper();
@@ -89,7 +84,7 @@ namespace Common.Tests.Services
             LocationQueryFilter filter = new LocationQueryFilter() { Name = entity.Name };
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Location>>())).Returns(TestFixture.MockDynamicFilter(query));
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             IPaginatedResult<LocationDto> result = await sut.Get<LocationDto, LocationQueryFilter>(filter);
 
@@ -104,7 +99,6 @@ namespace Common.Tests.Services
         public async Task Get_ByDynamicFilter_Contains(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location entity)
         {
 
@@ -117,7 +111,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Location>>())).Returns(TestFixture.MockDynamicFilter(query));
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             IPaginatedResult<LocationDto> result = await sut.Get<LocationDto, LocationQueryFilter>(filter);
 
@@ -132,7 +126,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_NoPaginationData_ReturnsAll(
             [Frozen] Mock<IRepository<Location>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
 
@@ -144,7 +137,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Location>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             var filter = new LocationQueryFilter
             {
@@ -166,7 +159,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_Ok(
             [Frozen] Mock<IRepository<Location>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             IEnumerable<Location> entities = _fixture.GetMockEntities<Location>(60);
@@ -177,7 +169,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Location>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             var filter = new LocationQueryFilter
             {
@@ -200,7 +192,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_MaxMin(
             [Frozen] Mock<IRepository<Location>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             IEnumerable<Location> entities = _fixture.GetMockEntities<Location>(60);
@@ -208,7 +199,7 @@ namespace Common.Tests.Services
             var mapper = _fixture.CreateMapper();
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Location>>())).Returns(TestFixture.MockDynamicFilter(entities.AsQueryable()));
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             LocationDynamicFieldsQueryFilter filter = new LocationQueryFilter
             {
@@ -233,14 +224,13 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_List(
             [Frozen] Mock<IRepository<Location>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             var mapper = _fixture.CreateMapper();
             IEnumerable<Location> entities = _fixture.GetMockEntities<Location>(60);
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Location>>())).Returns(TestFixture.MockDynamicFilter(entities.AsQueryable()));
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             LocationDynamicFieldsQueryFilter filter = new LocationQueryFilter
             {
@@ -264,7 +254,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_SortByLocationName_Ok(
             [Frozen] Mock<IRepository<Location>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             List<Location> entities = _fixture.GetMockEntities<Location>(60).ToList();
@@ -280,7 +269,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Location>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             var filter = new LocationQueryFilter
             {
@@ -305,7 +294,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_WithPagination_SortByLocationNameDesc_Ok(
             [Frozen] Mock<IRepository<Location>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
             IEnumerable<Location> entities = _fixture.GetMockEntities<Location>(60);
@@ -316,7 +304,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Location>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             var filter = new LocationQueryFilter
             {
@@ -342,7 +330,6 @@ namespace Common.Tests.Services
         public async Task Create_Ok(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location entity,
             LocationDto dto)
         {
@@ -351,7 +338,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.AddAsync(It.IsAny<Location>())).ReturnsAsync(() => entity);
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             Location result = await sut.AddAsync(dto);
 
@@ -365,7 +352,6 @@ namespace Common.Tests.Services
         public async Task Delete_Ok(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location entity)
         {
 
@@ -375,7 +361,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             await sut.DeleteAsync(entity.Id);
 
@@ -387,7 +373,6 @@ namespace Common.Tests.Services
         public async Task Delete_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location entity)
         {
 
@@ -397,7 +382,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.DELETE));
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.DeleteAsync(entity.Id);
 
@@ -413,7 +398,6 @@ namespace Common.Tests.Services
         public async Task Delete_NotFoundException_Ko(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location entity)
         {
 
@@ -421,7 +405,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => null);
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.DeleteAsync(entity.Id);
 
@@ -437,7 +421,6 @@ namespace Common.Tests.Services
         public async Task Update_Ok(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location entity,
             LocationDto dto)
         {
@@ -447,7 +430,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.GetAsync(It.IsAny<int>())).ReturnsAsync(() => entity);
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             await sut.UpdateAsync(dto);
 
@@ -459,7 +442,6 @@ namespace Common.Tests.Services
         public async Task Update_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location entity,
             LocationDto dto)
         {
@@ -470,7 +452,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.UPDATE));
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.UpdateAsync(dto);
 
@@ -487,7 +469,6 @@ namespace Common.Tests.Services
         public async Task Modify_Ok(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location entity,
             LocationDto dto)
         {
@@ -498,7 +479,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => 1);
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             await sut.UpdateAsync(dto);
 
@@ -510,7 +491,6 @@ namespace Common.Tests.Services
         public async Task Modify_SaveChangesException_Ko(
             [Frozen] Mock<IRepository<Location>> repo,
             [Frozen] Mock<IValidationService> validationService,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             Location entity)
         {
 
@@ -520,7 +500,7 @@ namespace Common.Tests.Services
 
             repo.Setup(repo => repo.UnitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new CrudOperationException(CrudAction.UPDATE));
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             async Task Actual() => await sut.UpdateAsync(entity);
 
@@ -536,7 +516,6 @@ namespace Common.Tests.Services
         [Theory, AutoMoq]
         public async Task Get_ByDynamicFilter_NoPaginationAsync(
             [Frozen] Mock<IRepository<Location>> repo,
-            [Frozen] IOptions<DynamicFiltersConfiguration> config,
             [Frozen] Mock<IValidationService> validationService)
         {
 
@@ -547,7 +526,7 @@ namespace Common.Tests.Services
             repo.Setup(repo => repo.Get(It.IsAny<IDynamicExpression<Location>>()))
                 .Returns(() => entities.BuildMock());
 
-            var sut = new LocationService(repo.Object, validationService.Object, mapper, config);
+            var sut = new LocationService(repo.Object, validationService.Object, mapper);
 
             var filter = new LocationQueryFilter
             {

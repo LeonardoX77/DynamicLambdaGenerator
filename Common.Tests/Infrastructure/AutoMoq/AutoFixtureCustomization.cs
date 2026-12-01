@@ -4,9 +4,7 @@ using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Common.Core.Data.Interfaces;
-using Common.Core.Generic.DynamicQueryFilter.DynamicExpressions;
 using System.Reflection;
 
 namespace Common.Tests.Infrastructure.AutoMoq
@@ -16,8 +14,6 @@ namespace Common.Tests.Infrastructure.AutoMoq
     /// </summary>
     public class AutoFixtureCustomization : ICustomization
     {
-        private readonly IOptions<DynamicFiltersConfiguration> _options;
-
         public AutoFixtureCustomization() { }
 
         /// <summary>
@@ -26,40 +22,11 @@ namespace Common.Tests.Infrastructure.AutoMoq
         /// <param name="fixture">The Fixture to customize.</param>
         public void Customize(IFixture fixture)
         {
-            fixture.Register(GetDynamicFiltersConfiguration);
             fixture.Register(GetIConfiguration);
             fixture.Register(CreateContext);
             fixture.Register(CreateMapper);
 
             fixture.Customize(new AutoMoqCustomization());
-        }
-
-        /// <summary>
-        /// Retrieves the DynamicFiltersConfiguration from the configuration.
-        /// </summary>
-        /// <returns>The IOptions<DynamicFiltersConfiguration> instance.</returns>
-        private IOptions<DynamicFiltersConfiguration> GetDynamicFiltersConfiguration()
-        {
-            var configuration = GetIConfiguration();
-
-            var services = new ServiceCollection();
-            AddConfigurations(services, configuration);
-            var serviceProvider = services.BuildServiceProvider();
-            var config = serviceProvider.GetService<IOptions<DynamicFiltersConfiguration>>();
-
-            return config!;
-        }
-
-        /// <summary>
-        /// Adds the DynamicFiltersConfiguration to the IServiceCollection.
-        /// </summary>
-        /// <param name="services">The IServiceCollection instance.</param>
-        /// <param name="config">The IConfiguration instance.</param>
-        /// <returns>The updated IServiceCollection instance.</returns>
-        public static IServiceCollection AddConfigurations(IServiceCollection services, IConfiguration config)
-        {
-            services.Configure<DynamicFiltersConfiguration>(config.GetSection(nameof(DynamicFiltersConfiguration)));
-            return services;
         }
 
         /// <summary>
@@ -72,7 +39,7 @@ namespace Common.Tests.Infrastructure.AutoMoq
                 .UseInMemoryDatabase(Guid.NewGuid().ToString(), opt => opt.EnableNullChecks(false))
                 .Options;
 
-            return new TestDemoContext(dbContextOptions, _options);
+            return new TestDemoContext(dbContextOptions);
         }
 
         /// <summary>
