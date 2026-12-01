@@ -49,6 +49,21 @@ namespace Common.Tests.Mapping
         }
 
         [Fact]
+        public void ProjectTo_ClientResponse_PreservesFieldsAndBreaksSessionClientCycle()
+        {
+            var client = NewClient();
+            client.PhoneNumber = "555-0100";
+            client.Sessions.Single().Client = client;
+
+            var projection = _mapper.ProjectTo<Client, ClientResponseDto>(new[] { client }.AsQueryable());
+            var dto = projection.Single();
+
+            projection.Expression.ToString().Should().Contain("Select");
+            dto.PhoneNumber.Should().Be("555-0100");
+            dto.Sessions.Should().ContainSingle().Which.Client.Should().BeNull();
+        }
+
+        [Fact]
         public void Map_UnregisteredPair_Throws() =>
             FluentActions.Invoking(() => _mapper.Map<string, Client>("x")).Should().Throw<InvalidOperationException>();
     }

@@ -16,7 +16,7 @@
 | FluentValidation | 11.9.2 | 12.2.0 | Core, WebApi |
 | Serilog / Extensions.Hosting / Settings.Configuration | 4.3.0 / 9.0.2 / 8.0.1 | 4.4.1 / 10.0.0 / 10.0.1 | WebApi |
 | Microsoft.IdentityModel.Tokens, System.IdentityModel.Tokens.Jwt | 8.3.0 | 8.23.0 | WebApi |
-| AutoMapper | 13.0.1 | **removed**, replaced by Riok.Mapperly 4.3.1 (Apache-2.0, source generator) | Core, WebApi |
+| AutoMapper / Riok.Mapperly | 13.0.1 / 4.3.1 | **removed**, replaced by Mapster 10.0.14 (MIT) | Core, WebApi |
 | Microsoft.NET.Test.Sdk | 17.8.0 | 18.12.0 | Tests |
 | xunit / xunit.runner.visualstudio | 2.5.3 / 2.5.3 | 2.9.3 / 3.1.5 | Tests |
 | Moq | 4.8.0 | 4.21.0 | Tests |
@@ -32,7 +32,7 @@
 
 ## Caveats
 - **FluentAssertions 6.12.0** is Apache-2.0; v8+ needs a paid licence for commercial use, so it stays on 6.12.0.
-- **AutoMapper -> Mapperly:** see the section below.
+- **AutoMapper -> Mapster:** see the section below.
 - The `dotnet` host copied by the installer can be killed (`Killed: 9`) on macOS by a stale code-signature cache. `cp dotnet dotnet.new && mv -f dotnet.new dotnet` in `~/.dotnet` fixes it.
 
 ## Using the library from another solution
@@ -55,11 +55,13 @@
 ## Reusability check
 `GenericControllerBase`, `BaseService`, `BaseRepository` and the dynamic filters all live in `Common.Core` (`Generic/Controllers`, `Generic/Services`, `Generic/Repository`, `Generic/DynamicQueryFilter`). `Common.Core` has no SQL Server reference, so no split was needed.
 
-## AutoMapper replaced by Mapperly (security advisories)
+## AutoMapper replaced by Mapster (security advisories)
 - **Advisories:** AutoMapper 13.0.1 is affected by GHSA-rvv3-g6hj-g44x, GHSA-gpwp-5797-mjff and GHSA-6vhm-j9h7-f9gh (all high; DoS through uncontrolled recursion). Lowest release fixing all three: **15.1.4** (16.x: 16.3.0). Source: GitHub Advisory Database (`gh api /advisories?affects=automapper&ecosystem=nuget`).
 - **Why not just upgrade:** since 15.x AutoMapper is distributed by Lucky Penny Software under RPL-1.5 (reciprocal, copyleft) or a commercial licence that needs a licence key (`LICENSE.md` in the package, `requireLicenseAcceptance=true`). Every fixed version carries those terms, and 14.x is still vulnerable. No key was added.
-- **Replacement:** [Riok.Mapperly](https://github.com/riok/mapperly) 4.3.1 (Apache-2.0), compile-time source generation, no reflection at runtime.
-- **Surface:** `Common.Core.Generic.Mapping.IMapper` (`Map<S,D>`, `Map<S,D>(src, dest)`, `ProjectTo<S,D>`) keeps the shape `BaseService` used, so services only change their `using`. `MapperRegistry` dispatches to the generated methods. Mappings live in `Common.WebApi/Application/Mappings/ApplicationMapper.cs`; register one forward and one reverse pair per entity/DTO there. `BaseService.MapEntityToDto<TDto>(IQueryable)` still projects inside the SQL query.
-- **Behaviour differences:** (1) unregistered pairs throw `InvalidOperationException` (AutoMapper threw a configuration error). (2) Cycle breaking is explicit: `SessionResponseDto.Client` is not filled when mapping from `Session`, and `Session.Client` is not filled from `SessionResponseDto` (AutoMapper handled it with reference tracking; this only affects the nested sessions in `ClientResponseDto`, the `Session` controller returns `SessionRequestDto`). (3) A mapping must be declared per concrete pair (no runtime assembly scanning).
-- **Trade-off:** more explicit boilerplate and no `ProjectTo` for arbitrary types, in exchange for no licence key, no advisory exposure, and mapping errors caught at build time.
-- `Common.WebApi/Application/Mappings/MappingProfile.cs` and `Common.Tests/Infrastructure/AutoMoq/MappingProfile.cs` are now comment-only stubs and can be deleted.
+- **Replacement:** [Mapster](https://github.com/MapsterMapper/Mapster) 10.0.14 (MIT). `Mapster.DependencyInjection` is not needed: the existing singleton registration remains a custom `IMapper` abstraction.
+- **Surface:** `Common.Core.Generic.Mapping.IMapper` (`Map<S,D>`, `Map<S,D>(src, dest)`, `ProjectTo<S,D>`) keeps the public shape consumed by `BaseService`. `MapperRegistry` dispatches to Mapster delegates declared in `Common.WebApi/Application/Mappings/ApplicationMapper.cs`; each entity/DTO pair retains a forward and reverse convention-based configuration. `BaseService.MapEntityToDto<TDto>(IQueryable)` uses Mapster `ProjectToType`, preserving provider-side projection.
+- **ApplicationMapper API removal:** `ApplicationMapper` no longer exposes the public Mapperly-generated static mapping methods or `IQueryable` extension methods. Consumers use the unchanged `IMapper` interface; its singleton registration is also unchanged.
+- **Behaviour differences:** unregistered pairs still throw `InvalidOperationException`. The established explicit cycle break remains: `SessionResponseDto.Client` is not filled when mapping from `Session`, and `Session.Client` is not filled when mapping back from `SessionResponseDto`.
+- **Compatibility:** the public `IMapper` interface and singleton DI lifetime are unchanged; no .NET interface breaking change was introduced.
+- **Future alternatives:** any mapper evaluated in a future migration is only a possible alternative; the current runtime implementation is Mapster.
+- **SBOM:** the ignored SBOM is stale generated output and must be regenerated from the final candidate; it was not regenerated as part of this documentation correction.

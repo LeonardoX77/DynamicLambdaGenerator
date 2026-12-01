@@ -2,8 +2,8 @@ namespace Common.Core.Generic.Mapping
 {
     /// <summary>
     /// Minimal object-mapping abstraction used by <c>BaseService</c>.
-    /// Replaces the AutoMapper <c>IMapper</c>; implementations are backed by
-    /// compile-time (source-generated) mappers, see <see cref="MapperRegistry"/>.
+    /// Replaces the AutoMapper <c>IMapper</c>; the registered implementation dispatches
+    /// to Mapster mapping delegates, see <see cref="MapperRegistry"/>.
     /// </summary>
     public interface IMapper
     {
