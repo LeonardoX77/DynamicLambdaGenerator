@@ -177,7 +177,7 @@ You can have a look at unit tests starting with `Get_ByDynamicFilter...` to se h
 
 ## Requirements
 **Runtime**
-This project requires **.NET 9** or later.
+This project requires **.NET 10 SDK** (see DOTNET10-MIGRATION.md).
 
 **SQL Server**
 This software uses SQL Server database, so to work properly you need to install SQL Server and update the `ConnectionString` in `appsettings.json`.
