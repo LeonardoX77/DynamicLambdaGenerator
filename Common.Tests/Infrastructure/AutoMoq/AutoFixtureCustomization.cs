@@ -1,6 +1,6 @@
 using AutoFixture;
 using AutoFixture.AutoMoq;
-using AutoMapper;
+using Common.Core.Generic.Mapping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,15 +48,7 @@ namespace Common.Tests.Infrastructure.AutoMoq
         /// <returns>The IMapper instance.</returns>
         public IMapper CreateMapper()
         {
-            var assemblyName = "Common.WebApi";
-            var webApiAssembly = Assembly.Load(assemblyName);
-
-            if (webApiAssembly == null)
-            {
-                throw new InvalidOperationException("WebAPI assembly not found.");
-            }
-
-            return new MapperConfiguration(cfg => cfg.AddProfile(new MappingProfile(webApiAssembly))).CreateMapper();
+            return Common.WebApi.Application.Mappings.ApplicationMapper.CreateMapper();
         }
 
         /// <summary>

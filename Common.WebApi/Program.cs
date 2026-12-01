@@ -32,10 +32,7 @@ builder.Services.AddEndpointsApiExplorer()
     .AddSwagger(builder.Configuration, Assembly.GetExecutingAssembly().GetName().Name)
     .AddConfigurations(builder.Configuration)
     .RegisterServices()
-    .AddAutoMapper(expression =>
-    {
-        expression.AddProfile(new MappingProfile());
-    })
+    .AddSingleton(ApplicationMapper.CreateMapper())
     .AddPersistence(builder.Configuration)
     .AddAuthentication(builder.Configuration)
     .SetCorsPolicy(builder.Configuration, CORS_POLICY)

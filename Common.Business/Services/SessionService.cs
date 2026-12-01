@@ -1,5 +1,5 @@
 using Common.Domain.Entities;
-using AutoMapper;
+using Common.Core.Generic.Mapping;
 using Common.Core.Generic.Services;
 using Common.Core.Data.Interfaces;
 

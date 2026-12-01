@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Common.Core.Generic.Mapping;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Common.Core.CustomExceptions;
@@ -243,7 +243,7 @@ namespace Common.Core.Generic.Services
         /// <returns>Queryable of DTOs.</returns>
         public IQueryable<TDto> MapEntityToDto<TDto>(IQueryable<TEntity> searchQuery)
         {
-            return _mapper.ProjectTo<TDto>(searchQuery);
+            return _mapper.ProjectTo<TEntity, TDto>(searchQuery);
             // return searchQuery.ProjectTo<TDto>(_mapper.ConfigurationProvider);
         }
 

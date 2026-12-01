@@ -1,4 +1,4 @@
-using AutoMapper;
+using Common.Core.Generic.Mapping;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using Microsoft.Extensions.Options;
@@ -21,12 +21,7 @@ namespace Common.Tests.Infrastructure
 
         public IMapper CreateMapper()
         {
-            var provider = new MapperConfiguration(cfg =>
-            {
-                cfg.AddProfile(new MappingProfile());
-            });
-
-            return provider.CreateMapper();
+            return ApplicationMapper.CreateMapper();
         }
 
         public string GetString(int size = 100)

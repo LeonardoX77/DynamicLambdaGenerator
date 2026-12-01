@@ -236,8 +236,8 @@ You can have a look at unit tests starting with `Get_ByDynamicFilter...` to se h
 3. **Use of Generic Types and Type Abstraction**:
    - By using generic types, BaseService and BaseRepository can handle any type of entity without needing to know specific details about the entity. This makes BaseService and BaseRepository extremely flexible and reusable.
 
-4. **Automatic Mapping with AutoMapper**:
-   - Automatic mapping with AutoMapper through the projection (ProjectTo()) of data directly into DTOs in a single atomic operation improves efficiency and performance when handling large volumes of data.
+4. **Compile-time mapping with Mapperly**:
+   - Source-generated mapping (Riok.Mapperly) through the projection (ProjectTo) of data directly into DTOs in a single atomic operation improves efficiency and performance when handling large volumes of data.
 
 5. **Generation of Dynamic Lambda Expressions**:
    - The generation of dynamic Lambda expressions in IQueryable directly from DTOs allows:

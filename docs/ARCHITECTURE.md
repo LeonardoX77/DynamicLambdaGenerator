@@ -2,7 +2,7 @@
 
 ## Overview
 
-This solution implements a **Layered Architecture** with a generic CRUD framework capable of generating dynamic LINQ expressions at runtime. Adding a new entity only requires an empty controller, an empty repository, two DTOs, and an AutoMapper profile — all business logic, filtering, sorting, and pagination is handled by the generic base classes.
+This solution implements a **Layered Architecture** with a generic CRUD framework capable of generating dynamic LINQ expressions at runtime. Adding a new entity only requires an empty controller, an empty repository, two DTOs, and a Mapperly mapping pair in `ApplicationMapper` — all business logic, filtering, sorting, and pagination is handled by the generic base classes.
 
 ---
 
@@ -76,7 +76,7 @@ IBaseService<TEntity, TKey>
 - `Get<TQueryFilter>` → returns `IQueryable<TEntity>` via `DynamicExpression`
 - `Get<TDto, TQueryFilter>` → paginated, sorted, projected to DTO
 - `GetByPKAsync` / `GetByPKAsync<TDto>`
-- `MapDtoToEntity` / `MapEntityToDto` (via AutoMapper)
+- `MapDtoToEntity` / `MapEntityToDto` (via `IMapper`, backed by Riok.Mapperly)
 - `ValidateDto` (via FluentValidation through `IValidationService`)
 
 #### Repository
@@ -230,14 +230,15 @@ SessionController        : GenericControllerBase<Session, ...>
 
 #### Mappings
 
-`MappingProfile` defines AutoMapper maps for all entities:
+`ApplicationMapper` (Riok.Mapperly, source-generated) defines the maps for all entities:
 ```csharp
-CreateMap<Client, ClientRequestDto>().ReverseMap();
-CreateMap<Client, ClientResponseDto>().ReverseMap();
-// ...
+public static partial ClientResponseDto ToResponseDto(Client source);
+public static partial Client ToEntity(ClientResponseDto source);
+public static partial IQueryable<ClientResponseDto> ProjectToResponseDto(this IQueryable<Client> source);
+// ... then registered in ApplicationMapper.CreateMapper()
 ```
 
-AutoMapper's `ProjectTo<TDto>()` is used during query execution to project directly to DTO inside a single database query (no double-fetch).
+`IMapper.ProjectTo<TEntity, TDto>()` (Mapperly projections) is used during query execution to project directly to DTO inside a single database query (no double-fetch).
 
 ---
 
@@ -301,7 +302,7 @@ PaginatedResult<TResponseDto>  →  Response<TResponseDto> (JSON)
 | **Generic Repository** | `BaseRepository<TEntity>` |
 | **Unit of Work** | `IUnitOfWork` / `BaseAppDbContext.SaveChangesAsync()` |
 | **Specification (adapted)** | `DynamicExpression<T, TQueryFilter>` with `&` / `\|` operators |
-| **DTO / Mapper** | AutoMapper `ProjectTo<>` in service layer |
+| **DTO / Mapper** | Mapperly `ProjectTo` in service layer |
 | **Options pattern** | `IOptions<DynamicFiltersConfiguration>` injected into services |
 | **Fluent Validation** | `AbstractValidator<TDto>` per request DTO |
 | **Global Exception Handler** | `IExceptionHandler` middleware in WebApi |

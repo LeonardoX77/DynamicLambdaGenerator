@@ -16,7 +16,7 @@
 | FluentValidation | 11.9.2 | 12.2.0 | Core, WebApi |
 | Serilog / Extensions.Hosting / Settings.Configuration | 4.3.0 / 9.0.2 / 8.0.1 | 4.4.1 / 10.0.0 / 10.0.1 | WebApi |
 | Microsoft.IdentityModel.Tokens, System.IdentityModel.Tokens.Jwt | 8.3.0 | 8.23.0 | WebApi |
-| AutoMapper | 13.0.1 | 13.0.1 (unchanged, see caveats) | all |
+| AutoMapper | 13.0.1 | **removed**, replaced by Riok.Mapperly 4.3.1 (Apache-2.0, source generator) | Core, WebApi |
 | Microsoft.NET.Test.Sdk | 17.8.0 | 18.12.0 | Tests |
 | xunit / xunit.runner.visualstudio | 2.5.3 / 2.5.3 | 2.9.3 / 3.1.5 | Tests |
 | Moq | 4.8.0 | 4.21.0 | Tests |
@@ -32,11 +32,11 @@
 
 ## Caveats
 - **FluentAssertions 6.12.0** is Apache-2.0; v8+ needs a paid licence for commercial use, so it stays on 6.12.0.
-- **AutoMapper 13.0.1** has known advisories (NU1903). Fixed versions (15.1.1+/16.1.1+) require a commercial licence key, so the upgrade is left as an owner decision. 14.0.0 still reports the same advisories.
+- **AutoMapper -> Mapperly:** see the section below.
 - The `dotnet` host copied by the installer can be killed (`Killed: 9`) on macOS by a stale code-signature cache. `cp dotnet dotnet.new && mv -f dotnet.new dotnet` in `~/.dotnet` fixes it.
 
 ## Using the library from another solution
-`Common.Core` is the reusable part. It holds `GenericControllerBase`, `BaseService`, `BaseRepository`, `IRepository`, `IUnitOfWork`, the dynamic query filter, paging, responses, and the identity base types. It depends on EF Core (no provider), the ASP.NET Core shared framework, FluentValidation, AutoMapper and Swashbuckle.SwaggerGen. It has **no SQL Server dependency**, so the consumer picks the provider (`UseSqlServer`, `UseNpgsql`, ...).
+`Common.Core` is the reusable part. It holds `GenericControllerBase`, `BaseService`, `BaseRepository`, `IRepository`, `IUnitOfWork`, the dynamic query filter, paging, responses, and the identity base types. It depends on EF Core (no provider), the ASP.NET Core shared framework, FluentValidation and Swashbuckle.SwaggerGen. It has **no SQL Server dependency**, so the consumer picks the provider (`UseSqlServer`, `UseNpgsql`, ...).
 
 ```xml
 <ItemGroup>
@@ -47,10 +47,19 @@
 `Common.Domain` (sample entities, SqlServer, migrations), `Common.Business` and `Common.WebApi` are samples and should not be referenced. Register your controller filters with `c.OperationFilter<ProducesResponseTypeGenericFilter>()` when using Swagger.
 
 ## Verification
-`dotnet build` and `dotnet test` on the whole solution (net10.0): 206 tests passed, 0 failed, 0 build errors (only NU1903 AutoMapper and CS8632 nullable warnings).
+`dotnet build` and `dotnet test` on the whole solution (net10.0): 211 tests passed (206 original + 5 mapper tests), 0 failed, 0 build errors; `dotnet list package --vulnerable --include-transitive` reports no vulnerable packages.
 
 ## Merge from master
 `master` was merged into `feat/net10` before the migration landed. It brings the dynamic query filter refactor: `DynamicFiltersConfiguration` moved to `Common.Core` with `FilterOperationAttribute`, `FilterLogicOperator` and `FalseDynamicExpression`, plus new tests under `Common.Tests/Bugs` and `Common.Tests/DynamicQueryFilter`. The merge was clean and the new files compile on net10 with the updated packages without changes.
 
 ## Reusability check
 `GenericControllerBase`, `BaseService`, `BaseRepository` and the dynamic filters all live in `Common.Core` (`Generic/Controllers`, `Generic/Services`, `Generic/Repository`, `Generic/DynamicQueryFilter`). `Common.Core` has no SQL Server reference, so no split was needed.
+
+## AutoMapper replaced by Mapperly (security advisories)
+- **Advisories:** AutoMapper 13.0.1 is affected by GHSA-rvv3-g6hj-g44x, GHSA-gpwp-5797-mjff and GHSA-6vhm-j9h7-f9gh (all high; DoS through uncontrolled recursion). Lowest release fixing all three: **15.1.4** (16.x: 16.3.0). Source: GitHub Advisory Database (`gh api /advisories?affects=automapper&ecosystem=nuget`).
+- **Why not just upgrade:** since 15.x AutoMapper is distributed by Lucky Penny Software under RPL-1.5 (reciprocal, copyleft) or a commercial licence that needs a licence key (`LICENSE.md` in the package, `requireLicenseAcceptance=true`). Every fixed version carries those terms, and 14.x is still vulnerable. No key was added.
+- **Replacement:** [Riok.Mapperly](https://github.com/riok/mapperly) 4.3.1 (Apache-2.0), compile-time source generation, no reflection at runtime.
+- **Surface:** `Common.Core.Generic.Mapping.IMapper` (`Map<S,D>`, `Map<S,D>(src, dest)`, `ProjectTo<S,D>`) keeps the shape `BaseService` used, so services only change their `using`. `MapperRegistry` dispatches to the generated methods. Mappings live in `Common.WebApi/Application/Mappings/ApplicationMapper.cs`; register one forward and one reverse pair per entity/DTO there. `BaseService.MapEntityToDto<TDto>(IQueryable)` still projects inside the SQL query.
+- **Behaviour differences:** (1) unregistered pairs throw `InvalidOperationException` (AutoMapper threw a configuration error). (2) Cycle breaking is explicit: `SessionResponseDto.Client` is not filled when mapping from `Session`, and `Session.Client` is not filled from `SessionResponseDto` (AutoMapper handled it with reference tracking; this only affects the nested sessions in `ClientResponseDto`, the `Session` controller returns `SessionRequestDto`). (3) A mapping must be declared per concrete pair (no runtime assembly scanning).
+- **Trade-off:** more explicit boilerplate and no `ProjectTo` for arbitrary types, in exchange for no licence key, no advisory exposure, and mapping errors caught at build time.
+- `Common.WebApi/Application/Mappings/MappingProfile.cs` and `Common.Tests/Infrastructure/AutoMoq/MappingProfile.cs` are now comment-only stubs and can be deleted.
