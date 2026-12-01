@@ -47,4 +47,10 @@
 `Common.Domain` (sample entities, SqlServer, migrations), `Common.Business` and `Common.WebApi` are samples and should not be referenced. Register your controller filters with `c.OperationFilter<ProducesResponseTypeGenericFilter>()` when using Swagger.
 
 ## Verification
-`dotnet build` and `dotnet test` on the whole solution: 154 tests passed, 0 failed.
+`dotnet build` and `dotnet test` on the whole solution (net10.0): 206 tests passed, 0 failed, 0 build errors (only NU1903 AutoMapper and CS8632 nullable warnings).
+
+## Merge from master
+`master` was merged into `feat/net10` before the migration landed. It brings the dynamic query filter refactor: `DynamicFiltersConfiguration` moved to `Common.Core` with `FilterOperationAttribute`, `FilterLogicOperator` and `FalseDynamicExpression`, plus new tests under `Common.Tests/Bugs` and `Common.Tests/DynamicQueryFilter`. The merge was clean and the new files compile on net10 with the updated packages without changes.
+
+## Reusability check
+`GenericControllerBase`, `BaseService`, `BaseRepository` and the dynamic filters all live in `Common.Core` (`Generic/Controllers`, `Generic/Services`, `Generic/Repository`, `Generic/DynamicQueryFilter`). `Common.Core` has no SQL Server reference, so no split was needed.
