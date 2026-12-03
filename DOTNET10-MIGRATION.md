@@ -44,10 +44,10 @@
   <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" /> <!-- your provider -->
 </ItemGroup>
 ```
-`Common.Domain` (sample entities, SqlServer, migrations), `Common.Business` and `Common.WebApi` are samples and should not be referenced. Register your controller filters with `c.OperationFilter<ProducesResponseTypeGenericFilter>()` when using Swagger.
+`samples/Common.Samples` contains the Client/Location/Photographer/Session sample entities, EF configurations, `AppDbContext`, SQL Server migration, and migration helper script. `Common.Business` and `Common.WebApi` use that sample project only to exercise the generic CRUD base; consumer applications should not reference any of those sample projects. `Common.Domain` remains as an empty compatibility project and no longer carries sample ORM code. Register your controller filters with `c.OperationFilter<ProducesResponseTypeGenericFilter>()` when using Swagger.
 
 ## Verification
-`dotnet build` and `dotnet test` on the whole solution (net10.0): 211 tests passed (206 original + 5 mapper tests), 0 failed, 0 build errors; `dotnet list package --vulnerable --include-transitive` reports no vulnerable packages.
+`dotnet build` and `dotnet test` on the whole solution (net10.0): 212 tests passed, 0 failed, 0 build errors; `dotnet list package --vulnerable --include-transitive` reports no vulnerable packages.
 
 ## Merge from master
 `master` was merged into `feat/net10` before the migration landed. It brings the dynamic query filter refactor: `DynamicFiltersConfiguration` moved to `Common.Core` with `FilterOperationAttribute`, `FilterLogicOperator` and `FalseDynamicExpression`, plus new tests under `Common.Tests/Bugs` and `Common.Tests/DynamicQueryFilter`. The merge was clean and the new files compile on net10 with the updated packages without changes.

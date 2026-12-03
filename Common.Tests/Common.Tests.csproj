@@ -47,7 +47,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Common.Core\Common.Core.csproj" />
-    <ProjectReference Include="..\Common.Domain\Common.Domain.csproj" />
+    <ProjectReference Include="..\samples\Common.Samples\Common.Samples.csproj" />
     <ProjectReference Include="..\Common.WebApi\Common.WebApi.csproj" />
   </ItemGroup>
 

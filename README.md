@@ -18,10 +18,14 @@ Here is how the layers are structured in the project:
    - **Typical Components**: Services, repositories, data context, classes for dynamic lambda expressions generation.
 
 4. **Common.Domain**:
-   - **Responsibility**: Contains the ORM models, database context implementation, and migrations.
-   - **Typical Components**: ORM models, database context implementation, and migrations.
+   - **Responsibility**: Compatibility project retained for existing solution consumers.
+   - **Typical Components**: No sample entities, EF configuration, context, or migrations.
 
-5. **Common.Tests**:
+5. **samples/Common.Samples**:
+   - **Responsibility**: Contains the runnable Client/Location/Photographer/Session example domain.
+   - **Typical Components**: ORM models, EF configurations, `AppDbContext`, design-time factory, migrations, and the migration helper script.
+
+6. **Common.Tests**:
    - **Responsibility**: Ensures code quality and functionality through testing.
    - **Typical Components**: Unit tests.
 
